@@ -1,0 +1,31 @@
+module RAM_MEMORY #(
+    parameter ADDR_WIDTH = 4,
+    parameter DATA_WIDTH = 8,
+    parameter DEPTH = 16
+)(
+    input  wire                   clk,
+    input  wire                   rst,
+    input  wire                   we,
+    input  wire [ADDR_WIDTH-1:0]  addr,
+    input  wire [DATA_WIDTH-1:0]  wrdata,
+    output reg  [DATA_WIDTH-1:0]  rddata
+);
+
+    reg [DATA_WIDTH-1:0] ram_memory [0:DEPTH-1];
+    integer i;
+
+    always @(posedge clk) begin
+        if (rst) begin
+            for (i = 0; i < DEPTH; i = i + 1)
+                ram_memory[i] <= {DATA_WIDTH{1'b0}};
+            rddata <= {DATA_WIDTH{1'b0}};
+        end
+        else if (we) begin
+            ram_memory[addr] <= wrdata;   // Write operation
+        end
+        else begin
+            rddata <= ram_memory[addr];   // Read operation
+        end
+    end
+
+endmodule

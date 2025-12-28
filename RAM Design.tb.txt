@@ -1,0 +1,104 @@
+`timescale 1ns/1ps
+
+module tb_RAM_MEMORY;
+
+  // Parameters
+  parameter ADDR_WIDTH = 4;
+  parameter DATA_WIDTH = 8;
+  parameter DEPTH = 16;
+
+  // DUT signals
+  logic clk;
+  logic rst;
+  logic we;
+  logic [ADDR_WIDTH-1:0] addr;
+  logic [DATA_WIDTH-1:0] wrdata;
+  logic [DATA_WIDTH-1:0] rddata;
+
+  // DUT instantiation
+  RAM_MEMORY #(
+    .ADDR_WIDTH(ADDR_WIDTH),
+    .DATA_WIDTH(DATA_WIDTH),
+    .DEPTH(DEPTH)
+  ) dut (
+    .clk(clk),
+    .rst(rst),
+    .we(we),
+    .addr(addr),
+    .wrdata(wrdata),
+    .rddata(rddata)
+  );
+
+  // Clock generation (10ns period)
+  always #5 clk = ~clk;
+
+  // ---------------- TASKS ----------------
+
+  task apply_reset();
+    begin
+      rst = 1;
+      we  = 0;
+      addr = 0;
+      wrdata = 0;
+      @(posedge clk);
+      @(posedge clk);
+      rst = 0;
+      $display("RESET APPLIED");
+    end
+  endtask
+
+  task write_mem(input [ADDR_WIDTH-1:0] waddr,
+                 input [DATA_WIDTH-1:0] wdata);
+    begin
+      @(posedge clk);
+      we = 1;
+      addr = waddr;
+      wrdata = wdata;
+      @(posedge clk);
+      we = 0;
+      $display("WRITE: Addr=%0d Data=%0h", waddr, wdata);
+    end
+  endtask
+
+  task read_mem(input [ADDR_WIDTH-1:0] raddr,
+                input [DATA_WIDTH-1:0] exp_data);
+    begin
+      @(posedge clk);
+      we = 0;
+      addr = raddr;
+      @(posedge clk);
+      if (rddata === exp_data)
+        $display("READ PASS: Addr=%0d Data=%0h", raddr, rddata);
+      else
+        $error("READ FAIL: Addr=%0d Expected=%0h Got=%0h",
+                raddr, exp_data, rddata);
+    end
+  endtask
+
+  // ---------------- TEST SEQUENCE ----------------
+
+  initial begin
+    clk = 0;
+
+    apply_reset();
+
+    // Write operations
+    write_mem(4'd1, 8'hA5);
+    write_mem(4'd2, 8'h3C);
+    write_mem(4'd3, 8'hFF);
+
+    // Read back
+    read_mem(4'd1, 8'hA5);
+    read_mem(4'd2, 8'h3C);
+    read_mem(4'd3, 8'hFF);
+
+    // Boundary check
+    write_mem(4'd15, 8'h55);
+    read_mem(4'd15, 8'h55);
+
+    $display("RAM TEST COMPLETED");
+    $finish;
+  end
+
+endmodule
+
